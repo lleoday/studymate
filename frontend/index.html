@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyMate — Task Reminder Mahasiswa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ================= AUTH VIEW (LOGIN & REGISTER) ================= -->
+  <section id="auth-section" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo">SM</div>
+        <div>
+          <h1>StudyMate</h1>
+          <p>Pusat Tugas, Mata Kuliah &amp; Pengingat Deadline Mahasiswa</p>
+        </div>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="auth-form">
+        <h2>Masuk ke Akun</h2>
+        <p class="auth-subtitle">Pantau seluruh deadline tugas kuliahmu di satu tempat.</p>
+
+        <div class="form-group">
+          <label for="login-email">Email Mahasiswa</label>
+          <input type="email" id="login-email" placeholder="contoh: nurul@mahasiswa.ac.id" required />
+        </div>
+
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" placeholder="Masukkan password" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Login</button>
+
+        <div class="demo-box">
+          <span>Akun Demo Cepat:</span>
+          <div class="demo-actions">
+            <button type="button" class="btn btn-outline btn-xs" data-demo-email="nurul@mahasiswa.ac.id" data-demo-pass="123456">
+              Nurul Muta'Alya
+            </button>
+            <button type="button" class="btn btn-outline btn-xs" data-demo-email="fidela@mahasiswa.ac.id" data-demo-pass="123456">
+              Fidela Marshallwa
+            </button>
+          </div>
+        </div>
+
+        <p class="auth-switch">
+          Belum punya akun?
+          <a href="#" id="show-register-link">Daftar sekarang</a>
+        </p>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="auth-form hidden">
+        <h2>Daftar Akun Baru</h2>
+        <p class="auth-subtitle">Buat akun StudyMate untuk mulai mengatur tugas kuliah.</p>
+
+        <div class="form-group">
+          <label for="reg-name">Nama Lengkap</label>
+          <input type="text" id="reg-name" placeholder="Nama lengkap mahasiswa" required />
+        </div>
+
+        <div class="form-group">
+          <label for="reg-email">Email</label>
+          <input type="email" id="reg-email" placeholder="nama@mahasiswa.ac.id" required />
+        </div>
+
+        <div class="form-group">
+          <label for="reg-password">Password</label>
+          <input type="password" id="reg-password" placeholder="Minimal 6 karakter" minlength="4" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Register</button>
+
+        <p class="auth-switch">
+          Sudah punya akun?
+          <a href="#" id="show-login-link">Kembali ke Login</a>
+        </p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ================= MAIN APP SHELL ================= -->
+  <div id="app-section" class="app-shell hidden">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="sidebar-toggle" class="icon-btn mobile-only" aria-label="Buka menu">&#9776;</button>
+        <div class="brand-logo small">SM</div>
+        <span class="topbar-title">StudyMate</span>
+        <span id="api-status-badge" class="status-pill status-checking">API: Checking...</span>
+      </div>
+      <div class="topbar-right">
+        <span id="greeting-text" class="greeting-text">Halo, Mahasiswa</span>
+        <span class="divider">|</span>
+        <button id="logout-btn" class="btn btn-outline btn-sm">Logout</button>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <!-- Left Sidebar -->
+      <aside id="sidebar" class="sidebar">
+        <nav class="sidebar-nav">
+          <button class="nav-item active" data-tab="dashboard">Dashboard</button>
+          <button class="nav-item" data-tab="tasks">Tugas</button>
+          <button class="nav-item" data-tab="courses">Mata Kuliah</button>
+          <button class="nav-item" data-tab="reminders">Pengingat</button>
+          <button class="nav-item" data-tab="profile">Profil</button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <small>Komputasi Awan &amp; Terdistribusi</small>
+          <small id="instance-label" class="muted">Instance: localhost:5000</small>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="main-content">
+        <!-- TAB 1: DASHBOARD -->
+        <section id="tab-dashboard" class="tab-panel">
+          <div class="page-header">
+            <div>
+              <h2>Dashboard Tugas</h2>
+              <p class="page-subtitle">Ringkasan tugas, pengingat mendesak, dan daftar tugas per mata kuliah.</p>
+            </div>
+            <button id="btn-scroll-task-form" class="btn btn-primary">+ Tambah Tugas</button>
+          </div>
+
+          <!-- Stats Cards -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-label">Total Tugas</span>
+              <strong id="stat-total" class="stat-value">0</strong>
+            </div>
+            <div class="stat-card stat-warning">
+              <span class="stat-label">Belum Selesai</span>
+              <strong id="stat-pending" class="stat-value">0</strong>
+            </div>
+            <div class="stat-card stat-danger">
+              <span class="stat-label">Deadline &lt; 24 Jam</span>
+              <strong id="stat-due24h" class="stat-value">0</strong>
+            </div>
+            <div class="stat-card stat-success">
+              <span class="stat-label">Selesai</span>
+              <strong id="stat-completed" class="stat-value">0</strong>
+            </div>
+          </div>
+
+          <!-- Urgent Reminders Box -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Pengingat Mendesak</h3>
+              <span id="urgent-count-badge" class="badge badge-danger">0 Aktif</span>
+            </div>
+            <div id="urgent-reminders-list" class="urgent-list">
+              <p class="empty-state">Memuat pengingat...</p>
+            </div>
+          </div>
+
+          <!-- Tasks Grouped by Course -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Daftar Tugas per Mata Kuliah</h3>
+              <button id="btn-refresh-dashboard" class="btn btn-outline btn-sm">Refresh</button>
+            </div>
+            <div id="tasks-by-course-container" class="course-groups">
+              <p class="empty-state">Memuat daftar tugas...</p>
+            </div>
+          </div>
+
+          <!-- Inline Form Tambah / Ubah Tugas -->
+          <div id="dashboard-task-form-card" class="card">
+            <div class="card-header">
+              <h3 id="task-form-title">Form Tambah / Ubah Tugas</h3>
+              <button id="btn-cancel-task-edit" type="button" class="btn btn-outline btn-sm hidden">Batal Edit</button>
+            </div>
+            <form id="task-form" class="inline-form">
+              <input type="hidden" id="task-edit-id" value="" />
+              <div class="form-field grow-2">
+                <label for="task-title-input">Judul Tugas</label>
+                <input type="text" id="task-title-input" placeholder="Contoh: Tugas 9 Komputasi Awan" required />
+              </div>
+              <div class="form-field">
+                <label for="task-course-select">Mata Kuliah</label>
+                <select id="task-course-select" required></select>
+              </div>
+              <div class="form-field">
+                <label for="task-deadline-input">Deadline</label>
+                <input type="datetime-local" id="task-deadline-input" required />
+              </div>
+              <div class="form-field">
+                <label for="task-status-select">Status</label>
+                <select id="task-status-select">
+                  <option value="Baru">Baru</option>
+                  <option value="Proses">Proses</option>
+                  <option value="Selesai">Selesai</option>
+                </select>
+              </div>
+              <div class="form-field" id="task-reminder-field">
+                <label for="task-reminder-select">Pengingat</label>
+                <select id="task-reminder-select">
+                  <option value="H-1">H-1 (24 jam)</option>
+                  <option value="H-3_jam">H-3_jam</option>
+                  <option value="">Tanpa pengingat</option>
+                </select>
+              </div>
+              <div class="form-field form-submit">
+                <button type="submit" id="task-submit-btn" class="btn btn-primary">Simpan</button>
+              </div>
+              <div id="inline-new-course-fields" class="inline-new-course hidden">
+                <div class="form-field grow-2">
+                  <label for="inline-course-name">Nama Mata Kuliah Baru</label>
+                  <input type="text" id="inline-course-name" placeholder="Contoh: Pemrograman Web" />
+                </div>
+                <div class="form-field">
+                  <label for="inline-course-code">Kode MK (opsional)</label>
+                  <input type="text" id="inline-course-code" placeholder="Contoh: IF02" />
+                </div>
+                <div class="form-field grow-2">
+                  <label for="inline-course-lecturer">Dosen Pengampu (opsional)</label>
+                  <input type="text" id="inline-course-lecturer" placeholder="Contoh: Cahyo Prihantoro, S.Kom., M.Eng" />
+                </div>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- TAB 2: TUGAS -->
+        <section id="tab-tasks" class="tab-panel hidden">
+          <div class="page-header">
+            <div>
+              <h2>Kelola Semua Tugas</h2>
+              <p class="page-subtitle">Filter, tandai selesai, edit, atau hapus tugas dari seluruh mata kuliah.</p>
+            </div>
+            <button id="btn-goto-add-task" class="btn btn-primary">+ Tambah Tugas</button>
+          </div>
+
+          <div class="card">
+            <div class="filter-bar">
+              <input type="text" id="task-search-input" placeholder="Cari judul tugas atau mata kuliah..." />
+              <select id="task-filter-status">
+                <option value="ALL">Semua Status</option>
+                <option value="PENDING">Belum Selesai</option>
+                <option value="Baru">Baru</option>
+                <option value="Proses">Proses</option>
+                <option value="Selesai">Selesai</option>
+              </select>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Judul</th>
+                    <th>Mata Kuliah</th>
+                    <th>Deadline</th>
+                    <th>Status</th>
+                    <th>Pengingat</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="all-tasks-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: MATA KULIAH -->
+        <section id="tab-courses" class="tab-panel hidden">
+          <div class="page-header">
+            <div>
+              <h2>Kelola Mata Kuliah</h2>
+              <p class="page-subtitle">Tambahkan dan kelola daftar mata kuliah beserta dosen pengampu.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 id="course-form-title">Tambah Mata Kuliah</h3>
+              <button id="btn-cancel-course-edit" type="button" class="btn btn-outline btn-sm hidden">Batal Edit</button>
+            </div>
+            <form id="course-form" class="inline-form">
+              <input type="hidden" id="course-edit-id" value="" />
+              <div class="form-field">
+                <label for="course-code-input">Kode MK</label>
+                <input type="text" id="course-code-input" placeholder="Contoh: IF02" required />
+              </div>
+              <div class="form-field grow-2">
+                <label for="course-name-input">Nama Mata Kuliah</label>
+                <input type="text" id="course-name-input" placeholder="Contoh: Komputasi Awan &amp; Terdistribusi" required />
+              </div>
+              <div class="form-field grow-2">
+                <label for="course-lecturer-input">Dosen Pengampu</label>
+                <input type="text" id="course-lecturer-input" placeholder="Contoh: Cahyo Prihantoro, S.Kom., M.Eng" required />
+              </div>
+              <div class="form-field form-submit">
+                <button type="submit" id="course-submit-btn" class="btn btn-primary">Simpan</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Daftar Mata Kuliah</h3>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Kode</th>
+                    <th>Nama Mata Kuliah</th>
+                    <th>Dosen Pengampu</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="courses-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: PENGINGAT -->
+        <section id="tab-reminders" class="tab-panel hidden">
+          <div class="page-header">
+            <div>
+              <h2>Kelola Pengingat Deadline</h2>
+              <p class="page-subtitle">Atur pengingat H-1 atau H-3 jam sebelum tenggat pengumpulan tugas.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 id="reminder-form-title">Tambah Pengingat Baru</h3>
+              <button id="btn-cancel-reminder-edit" type="button" class="btn btn-outline btn-sm hidden">Batal Edit</button>
+            </div>
+            <form id="reminder-form" class="inline-form">
+              <input type="hidden" id="reminder-edit-id" value="" />
+              <div class="form-field grow-2">
+                <label for="reminder-task-select">Pilih Tugas</label>
+                <select id="reminder-task-select" required></select>
+              </div>
+              <div class="form-field">
+                <label for="reminder-type-select">Tipe Pengingat</label>
+                <select id="reminder-type-select" required>
+                  <option value="H-1">H-1 (1 hari sebelum)</option>
+                  <option value="H-3_jam">H-3_jam (3 jam sebelum)</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="reminder-active-select">Status Aktif</label>
+                <select id="reminder-active-select">
+                  <option value="true">Aktif</option>
+                  <option value="false">Nonaktif</option>
+                </select>
+              </div>
+              <div class="form-field form-submit">
+                <button type="submit" id="reminder-submit-btn" class="btn btn-primary">Simpan</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Daftar Pengingat</h3>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tugas</th>
+                    <th>Mata Kuliah</th>
+                    <th>Deadline</th>
+                    <th>Tipe</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="reminders-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: PROFIL -->
+        <section id="tab-profile" class="tab-panel hidden">
+          <div class="page-header">
+            <div>
+              <h2>Profil &amp; Pengaturan API</h2>
+              <p class="page-subtitle">Perbarui data akun mahasiswa dan konfigurasi URL backend.</p>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <div class="card-header">
+                <h3>Data Profil Mahasiswa</h3>
+              </div>
+              <form id="profile-form" class="stack-form">
+                <div class="form-group">
+                  <label for="profile-name">Nama Lengkap</label>
+                  <input type="text" id="profile-name" required />
+                </div>
+                <div class="form-group">
+                  <label for="profile-email">Email</label>
+                  <input type="email" id="profile-email" required />
+                </div>
+                <div class="form-group">
+                  <label for="profile-password">Password Baru (opsional)</label>
+                  <input type="password" id="profile-password" placeholder="Kosongkan jika tidak diganti" />
+                </div>
+                <button type="submit" class="btn btn-primary">Simpan Perubahan Profil</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Konfigurasi REST API</h3>
+              </div>
+              <form id="api-config-form" class="stack-form">
+                <div class="form-group">
+                  <label for="api-url-input">API Base URL</label>
+                  <input type="url" id="api-url-input" placeholder="http://localhost:5000/api" required />
+                  <small class="muted">Contoh: <code>http://localhost:5000/api</code> atau <code>http://localhost:8080/api</code> (Nginx LB)</small>
+                </div>
+                <div class="btn-row">
+                  <button type="submit" class="btn btn-primary">Terapkan URL</button>
+                  <button type="button" id="btn-reset-api-url" class="btn btn-outline">Reset Default</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
