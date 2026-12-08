@@ -29,6 +29,12 @@ def _build_initial_data():
             "email": "fidela@mahasiswa.ac.id",
             "password": "123456",
         },
+        {
+            "id": 3,
+                        "name": "Nisya Dhea Zhaqinah",
+                        "email": "nisya@mahasiswa.ac.id",
+                        "password": "123A!",
+        },
     ]
 
     initial_courses = [
